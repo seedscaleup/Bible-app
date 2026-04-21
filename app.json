@@ -1,31 +1,28 @@
 {
   "expo": {
-    "name": "BibleStreak",
-    "slug": "bible-streak-app",
+    "name": "Synapse",
+    "slug": "synapse-waste-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1a0533"
+      "backgroundColor": "#FFFFFF"
     },
     "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.biblestreak.app",
+      "supportsTablet": true,
+      "bundleIdentifier": "com.synapse.waste",
       "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1a0533"
+        "backgroundColor": "#FFFFFF"
       },
-      "package": "com.biblestreak.app",
+      "package": "com.synapse.waste",
       "versionCode": 1
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro"
     },
     "plugins": [
       "expo-haptics"

@@ -1,26 +1,24 @@
-import React, { useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppNavigator from './src/navigation/AppNavigator';
+import SplashScreen from './src/screens/common/SplashScreen';
 import { useUserStore } from './src/store/useUserStore';
-import { useReadingStore } from './src/store/useReadingStore';
-import { Colors } from './src/theme/colors';
+import { useReportsStore } from './src/store/useReportsStore';
 
 export default function App() {
   const loadUser = useUserStore((s) => s.loadFromStorage);
-  const loadReading = useReadingStore((s) => s.loadFromStorage);
-  const [ready, setReady] = React.useState(false);
+  const loadReports = useReportsStore((s) => s.loadFromStorage);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    Promise.all([loadUser(), loadReading()]).finally(() => setReady(true));
+    Promise.all([loadUser(), loadReports()]).finally(() => {
+      setTimeout(() => setReady(true), 400);
+    });
   }, []);
 
-  if (!ready) {
-    return (
-      <View style={{ flex: 1, backgroundColor: Colors.bgDeep, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color={Colors.primaryLight} />
-      </View>
-    );
-  }
-
-  return <AppNavigator />;
+  return (
+    <SafeAreaProvider>
+      {ready ? <AppNavigator /> : <SplashScreen />}
+    </SafeAreaProvider>
+  );
 }

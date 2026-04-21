@@ -1,53 +1,68 @@
+// Synapse — waste management design system
+// Palette: orange vif, jaune, vert nature. No gradients.
+
 export const Colors = {
-  // Deep royal purple — primary brand
-  primary: '#6B21A8',
-  primaryLight: '#9333EA',
-  primaryDark: '#4C0D8F',
+  // Primary — orange vif (Synapse SYNAP)
+  primary: '#EF7822',
+  primaryDark: '#C85E15',
+  primaryLight: '#FFE6D4',
 
-  // Warm gold — accent (divine light motif)
-  gold: '#F59E0B',
-  goldLight: '#FDE68A',
-  goldDark: '#D97706',
+  // Secondary — vert nature (Synapse SE + success)
+  secondary: '#2E7D32',
+  secondaryDark: '#1B5E20',
+  secondaryLight: '#E8F5E9',
 
-  // Backgrounds
-  bgDeep: '#0F0520',      // night sky
-  bgDark: '#1a0533',      // rich dark purple
-  bgCard: '#2D1055',      // card surface
-  bgCardLight: '#3D1A6E', // elevated card
+  // Accent — jaune
+  accent: '#F5C518',
+  accentDark: '#D4A20A',
+  accentLight: '#FFF7D6',
+
+  // Backgrounds (light UI — matches screenshots)
+  bgScreen: '#FFFFFF',
+  bgMuted: '#F7F7F5',
+  bgCard: '#FFFFFF',
+  bgSubtle: '#F2F2EE',
+  overlay: 'rgba(0,0,0,0.55)',
 
   // Text
-  textPrimary: '#F3E8FF',
-  textSecondary: '#C4B5FD',
-  textMuted: '#7C6A9E',
+  textPrimary: '#111111',
+  textSecondary: '#4A4A4A',
+  textMuted: '#8A8A8A',
+  textInverse: '#FFFFFF',
 
-  // Status
-  success: '#10B981',
-  successLight: '#D1FAE5',
-  warning: '#F59E0B',
-  danger: '#EF4444',
+  // Status / alert levels
+  success: '#2E7D32',
+  warning: '#F5C518',
+  danger: '#D32F2F',
+  info: '#1976D2',
 
-  // Streak flame
-  flame: '#F97316',
-  flameDark: '#EA580C',
+  // Alert severity scale (priority)
+  severityLow: '#2E7D32',      // vert
+  severityMedium: '#F5C518',   // jaune
+  severityHigh: '#EF7822',     // orange
+  severityCritical: '#D32F2F', // rouge
 
-  // Divider
-  border: '#4C1D95',
-
-  // Premium
-  premium: '#F59E0B',
-  premiumGradient: ['#F59E0B', '#F97316'],
+  // Borders & dividers
+  border: '#E5E5E0',
+  borderStrong: '#CFCFC8',
 
   // Tab bar
-  tabActive: '#9333EA',
-  tabInactive: '#7C6A9E',
-  tabBar: '#1a0533',
+  tabActive: '#EF7822',
+  tabInactive: '#8A8A8A',
+  tabBar: '#FFFFFF',
 };
 
-export const Gradients = {
-  header: ['#1a0533', '#2D1055'] as const,
-  card: ['#2D1055', '#3D1A6E'] as const,
-  premium: ['#F59E0B', '#F97316'] as const,
-  streak: ['#F97316', '#EF4444'] as const,
-  success: ['#059669', '#10B981'] as const,
-  hero: ['#0F0520', '#1a0533', '#2D1055'] as const,
+// Semantic helpers
+export const severityColor = (count: number): string => {
+  if (count >= 50) return Colors.severityCritical;
+  if (count >= 20) return Colors.severityHigh;
+  if (count >= 8) return Colors.severityMedium;
+  return Colors.severityLow;
+};
+
+export const severityLabel = (count: number): string => {
+  if (count >= 50) return 'Critique';
+  if (count >= 20) return 'Élevé';
+  if (count >= 8) return 'Moyen';
+  return 'Faible';
 };

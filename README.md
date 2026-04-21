@@ -1,143 +1,120 @@
-# BibleStreak — Your Daily Bible Reading Companion
+# Synapse — Gestion intelligente des déchets urbains
 
-> Read the full Bible in 365 days. Build streaks. Understand Scripture with AI.
-> *Think Duolingo, but for the Word of God.*
+> **S**ystème **YN**novant d'**A**nalyse et de **P**révention pour la **S**alubrité **E**nvironnementale.
 
----
+Synapse est une application full-stack pour la ville de Douala qui coordonne le
+ramassage des déchets urbains. Elle offre deux modules dans une seule base de
+code React Native (Expo) :
 
-## Features
+- **Module mobile (citoyen / agent / chef d'équipe)** — signalement des dépôts
+  sauvages avec photo, géolocalisation et commentaire ; astuces et campagnes de
+  sensibilisation ; alertes et statuts.
+- **Module web (superviseur)** — tableau de bord cartographique, zones de
+  concentration, missions en cours et en attente, affectation d'équipes,
+  prédictions IA d'accumulation.
 
-### Free Tier
-- **365-Day Reading Plan** — 3 chapters/day through the entire Bible
-- **Streak System** — Daily fire streak, just like Duolingo
-- **AI Verse Explanations** — 3 explanations/day (powered by Claude AI)
-- **Achievements** — Unlock badges as you hit milestones
-- **Verse Bookmarks** — Save your favorite passages
-- **Progress Tracking** — See how far you've come
+## Palette de couleurs
 
-### Premium ($4.99/mo · $29.99/yr · $49.99 lifetime)
-- **Unlimited AI Explanations** — No daily limit
-- **Deep Dive Analysis** — Full theological + linguistic breakdown
-- **Historical Context** — Ancient cultural background for every verse
-- **No Ads** — Pure, distraction-free reading
-- **Offline Mode** — Read without internet
-- **Custom Reminders** — Set your reading time
-
----
-
-## Tech Stack
-
-| Layer | Technology |
+| Rôle | Couleur |
 |---|---|
-| Framework | React Native (Expo ~51) |
-| Language | TypeScript |
-| Navigation | React Navigation 6 |
-| State | Zustand + AsyncStorage |
-| Gradients | expo-linear-gradient |
-| Icons | @expo/vector-icons (Ionicons) |
-| AI | Claude API (Anthropic) — mock in dev |
-| Bible Text | bolls.life free API (ESV) |
-| Payments | RevenueCat (integrate for production) |
+| Primaire — orange vif | `#EF7822` |
+| Secondaire — vert nature | `#2E7D32` |
+| Accent — jaune | `#F5C518` |
 
----
+Pas de dégradés. Surfaces blanches avec bordures subtiles.
 
-## Project Structure
+## Rôles utilisateurs
+
+| Rôle | Module | Capacités |
+|---|---|---|
+| Citoyen | Mobile | Signaler, consulter les alertes, sensibilisation |
+| Ramasseur (agent) | Mobile | Suivre les missions, cocher les étapes |
+| Chef d'équipe | Mobile | Coordonner l'équipe sur le terrain |
+| Superviseur | Web | Tableau de bord ville, affectations, prédictions |
+
+## Lancement
+
+```bash
+npm install
+npx expo start --web     # module superviseur
+npx expo start --ios     # module citoyen iOS
+npx expo start --android # module citoyen Android
+```
+
+Sur l'écran de connexion, choisir le rôle — l'interface s'adapte
+automatiquement (navigation et écrans différents pour citoyen vs superviseur).
+
+## Structure
 
 ```
 src/
-├── data/
-│   ├── bibleBooks.ts        # All 66 books with chapter counts
-│   └── readingPlan.ts       # Complete 365-day plan (1,189 chapters)
-├── navigation/
-│   └── AppNavigator.tsx     # Tab + Stack navigation
+├── components/          Logo, Screen, Button, MapView, MissionCard, ReportCard, StatCard, ZoneCard
+├── data/                zones (quartiers Douala), mockData (missions, équipes), tips
+├── navigation/          AppNavigator — routage basé sur le rôle
 ├── screens/
-│   ├── OnboardingScreen.tsx # 3-slide onboarding + name entry
-│   ├── HomeScreen.tsx       # Streak, today's reading, stats
-│   ├── ReadingScreen.tsx    # Bible text + AI explanation modal
-│   ├── PlanScreen.tsx       # 365-day calendar grid + list
-│   ├── ProfileScreen.tsx    # Stats, achievements, bookmarks
-│   └── PremiumScreen.tsx    # Subscription paywall
+│   ├── citizen/         Home, NewReport, ReportSuccess, Alerts, Tips, TipDetail, Profile
+│   ├── common/          Splash, Login
+│   └── supervisor/      Dashboard, Missions, Teams, Predictions
 ├── services/
-│   ├── aiService.ts         # AI explanation engine (Claude API)
-│   └── bibleService.ts      # Bible text fetching (bolls.life)
-├── store/
-│   ├── useUserStore.ts      # User profile, streak, premium status
-│   └── useReadingStore.ts   # Reading progress, bookmarks
-└── theme/
-    └── colors.ts            # Design system colors + gradients
+│   └── aiPredictionService.ts  Prédictions + optimisation d'itinéraires
+├── store/               useUserStore, useReportsStore, useMissionsStore (Zustand)
+├── theme/colors.ts      Design system
+└── types.ts             Types partagés
 ```
 
----
+## Optimisation d'itinéraires
 
-## Getting Started
+`optimizeRoute(startZoneId, zones, maxStops)` applique un algorithme glouton
+de plus court chemin (distance euclidienne) et renvoie jusqu'à 4 points
+d'arrêt — conforme à la spécification produit (3–4 arrêts maximum par tournée).
 
-```bash
-# Install dependencies
-npm install
+## Prédictions IA
 
-# Start Expo dev server
-npx expo start
+`predictAccumulation(alertsByZone)` produit pour chaque zone :
 
-# Run on iOS Simulator
-npx expo start --ios
+- `expectedAlerts24h` — volume d'alertes attendu sur 24 h
+- `confidence` — 0..1
+- `recommendation` — action suggérée (ramassage prioritaire, sous 24 h, etc.)
 
-# Run on Android Emulator
-npx expo start --android
-```
+L'implémentation actuelle est un stub déterministe, conçu pour être remplacé
+par un appel Claude API côté serveur :
 
----
-
-## Connecting Real AI (Claude API)
-
-In `src/services/aiService.ts`, replace the mock with:
-
-```typescript
+```ts
 import Anthropic from '@anthropic-ai/sdk';
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-export async function getAIExplanation(req, isPremium) {
-  const msg = await client.messages.create({
-    model: 'claude-opus-4-5',
-    max_tokens: isPremium ? 600 : 120,
-    messages: [{
-      role: 'user',
-      content: `Explain ${req.book} ${req.chapter}:${req.verse} — "${req.verseText}".
-      ${isPremium
-        ? 'Include: 1) 2-sentence summary 2) Deep theological analysis 3) Historical context'
-        : 'Give a 2-sentence simple explanation for a general audience.'
-      }`
-    }]
-  });
-  // Parse response...
-}
+const msg = await client.messages.create({
+  model: 'claude-sonnet-4-6',
+  max_tokens: 1024,
+  messages: [{
+    role: 'user',
+    content: `Historique alertes par zone: ${JSON.stringify(history)}.
+      Signalements 24h: ${JSON.stringify(recent)}.
+      Pour chaque zone, prédis expectedAlerts24h, confidence, recommendation.
+      Réponds en JSON.`,
+  }],
+});
 ```
 
----
+## Sévérité des zones
 
-## Production Checklist
+La sévérité d'une zone est calculée sur le nombre d'alertes accumulées. Plus
+les photos sont répertoriées dans la zone, plus la valeur critique est
+importante et plus l'alerte est prioritaire :
 
-- [ ] Set `ANTHROPIC_API_KEY` in environment variables (server-side recommended)
-- [ ] Integrate **RevenueCat** for App Store + Google Play subscriptions
-- [ ] Add **push notifications** via Expo Notifications for daily reminders
-- [ ] Submit to App Store & Google Play with correct bundle IDs
-- [ ] Add **privacy policy** and **terms of service** (required for subscriptions)
-- [ ] Consider **backend** for cross-device sync (Supabase / Firebase)
-- [ ] Add proper **Bible translation licensing** (ESV, NIV etc. require licenses)
+- 0–7 alertes → Faible (vert)
+- 8–19 alertes → Moyen (jaune)
+- 20–49 alertes → Élevé (orange)
+- 50+ alertes → Critique (rouge)
 
----
+## Prochaines étapes (prod)
 
-## Design Philosophy
-
-The app is inspired by Duolingo's gamification mechanics applied to spiritual discipline:
-- **Streak** creates daily accountability
-- **XP** rewards progress over perfection
-- **Achievements** celebrate milestones
-- **Short daily sessions** (15-20 min) prevent burnout
-- **AI explanations** make Scripture accessible to everyone
-
----
-
-## License
-
-MIT — build freely, share the Word.
+- Remplacer la carte schématique par `react-native-maps` (mobile) et
+  `react-leaflet` ou Mapbox GL (web)
+- Ajouter `expo-image-picker` + `expo-location` pour la capture photo réelle
+  et la géolocalisation GPS
+- Backend : Supabase / Firebase pour la persistance multi-utilisateur et les
+  webhooks d'alerte
+- Intégrer Claude API pour les prédictions en production
+- Notifications push (Expo Notifications) pour les alertes critiques
