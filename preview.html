@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Synapse — Rendu des écrans</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ionicons@5.5.2/dist/css/ionicons.min.css" />
+  <style>
+    :root {
+      --primary: #EF7822;
+      --primary-dark: #C85E15;
+      --primary-light: #FFE6D4;
+      --secondary: #2E7D32;
+      --secondary-dark: #1B5E20;
+      --secondary-light: #E8F5E9;
+      --accent: #F5C518;
+      --accent-light: #FFF7D6;
+      --accent-dark: #D4A20A;
+      --bg: #FFFFFF;
+      --bg-muted: #F7F7F5;
+      --bg-subtle: #F2F2EE;
+      --text: #111111;
+      --text-2: #4A4A4A;
+      --text-muted: #8A8A8A;
+      --border: #E5E5E0;
+      --danger: #D32F2F;
+      --info: #1976D2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    body {
+      background: #EEEBE4;
+      color: var(--text);
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+    header.top {
+      max-width: 1400px; margin: 0 auto 32px;
+      text-align: center;
+    }
+    header.top h1 {
+      font-size: 32px; font-weight: 900; letter-spacing: 1px;
+    }
+    header.top h1 .o { color: var(--primary); }
+    header.top h1 .g { color: var(--secondary); }
+    header.top p {
+      color: var(--text-2); font-size: 13px; margin-top: 8px;
+    }
+    .nav {
+      display: flex; gap: 8px; justify-content: center; margin-top: 20px; flex-wrap: wrap;
+    }
+    .nav a {
+      display: inline-block; padding: 8px 14px;
+      background: white; border-radius: 20px; border: 1px solid var(--border);
+      color: var(--text); font-size: 12px; font-weight: 700; text-decoration: none;
+      transition: all 0.15s;
+    }
+    .nav a:hover { background: var(--primary-light); border-color: var(--primary); }
+
+    .row {
+      display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+      max-width: 1400px; margin: 0 auto 60px;
+    }
+    .screen-wrap { display: flex; flex-direction: column; align-items: center; }
+    .screen-label {
+      font-size: 11px; font-weight: 800; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 1px; margin-top: 12px;
+    }
+    /* Phone frame */
+    .phone {
+      width: 340px; height: 720px;
+      background: var(--bg); border-radius: 32px;
+      border: 8px solid #1a1a1a;
+      overflow: hidden; position: relative;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    .status-bar {
+      background: var(--bg); height: 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px;
+      font-size: 12px; font-weight: 700; color: var(--text);
+    }
+    .status-bar .icons { display: flex; gap: 4px; align-items: center; }
+    .status-bar .signal { width: 15px; height: 10px; background: linear-gradient(to right, var(--text) 60%, transparent 60%); }
+    .status-bar .wifi { width: 12px; height: 10px; border: 1px solid var(--text); border-radius: 50% 50% 0 0 / 100% 100% 0 0; border-bottom: 0; }
+    .status-bar .battery { width: 22px; height: 10px; background: var(--text); border-radius: 2px; }
+
+    .phone-body { height: calc(100% - 32px); overflow-y: auto; }
+    .phone-body::-webkit-scrollbar { width: 4px; }
+    .phone-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Desktop frame */
+    .desktop {
+      width: 100%; max-width: 1100px;
+      background: var(--bg); border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+    }
+    .desktop-chrome {
+      background: #F0EFE9; padding: 8px 12px;
+      display: flex; align-items: center; gap: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #FF5F57; } .dot.y { background: #FEBC2E; } .dot.g { background: #28C840; }
+    .desktop-chrome .url {
+      flex: 1; text-align: center;
+      background: white; border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 4px;
+      font-size: 11px; color: var(--text-muted);
+      margin-left: 60px; margin-right: 20px;
+    }
+
+    /* Shared screen bits */
+    .content { padding: 16px; }
+    .section-title { font-size: 16px; font-weight: 900; color: var(--text); margin: 14px 0 8px; }
+    .section-title.green { color: var(--secondary); }
+    .muted { font-size: 11px; color: var(--text-muted); }
+
+    /* ==== Splash ==== */
+    .splash { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .splash .spinner {
+      width: 24px; height: 24px; border: 3px solid #ddd; border-top-color: var(--text-muted); border-radius: 50%;
+      animation: spin 1s linear infinite; margin-bottom: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .splash .logo { font-size: 40px; font-weight: 900; letter-spacing: 1px; }
+    .splash .logo .o { color: var(--primary); }
+    .splash .logo .g { color: var(--secondary); }
+    .splash .tagline { font-size: 12px; color: var(--text-2); text-align: center; margin-top: 12px; line-height: 18px; padding: 0 20px; font-weight: 600; }
+
+    /* ==== Citizen Home ==== */
+    .header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--primary-light); display: flex; align-items: center; justify-content: center;
+      color: var(--primary); font-size: 20px;
+    }
+    .hello-block { flex: 1; }
+    .hello-block .hello { font-size: 11px; color: var(--text-muted); }
+    .hello-block .name { font-size: 14px; font-weight: 800; }
+    .header-icons { display: flex; gap: 12px; color: var(--text-2); font-size: 20px; }
+    .header-icons .bell-wrap { position: relative; }
+    .header-icons .bell-wrap::after {
+      content: ''; position: absolute; top: -2px; right: -2px;
+      width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
+    }
+
+    .activity-row { display: flex; gap: 10px; margin-bottom: 20px; }
+    .activity-row > div { flex: 1; border-radius: 12px; padding: 12px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; }
+    .action-card { background: var(--primary); color: white; }
+    .action-card .plus {
+      width: 32px; height: 32px; border: 2px solid rgba(255,255,255,0.6);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 22px;
+    }
+    .action-card .label { font-size: 12px; font-weight: 800; }
+    .stat-box { background: var(--secondary-light); }
+    .stat-box .l { font-size: 10px; color: var(--text-2); font-weight: 700; }
+    .stat-box .v { font-size: 28px; font-weight: 900; color: var(--secondary); }
+    .stat-box .d { font-size: 12px; font-weight: 800; color: var(--secondary); }
+
+    .tip-card {
+      height: 110px; border-radius: 12px; padding: 12px; margin-bottom: 10px;
+      color: white; display: flex; flex-direction: column; justify-content: flex-end;
+      background-size: cover; background-position: center; position: relative;
+    }
+    .tip-card::before {
+      content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.25); border-radius: 12px;
+    }
+    .tip-card .t { font-size: 13px; font-weight: 800; position: relative; z-index: 1; }
+    .tip-card.eco { background-color: var(--secondary); }
+    .tip-card.tri { background-color: #C89F2A; }
+    .tip-card.reduce { background-color: #5D4037; }
+
+    .tabbar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 66px; background: white; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-around; padding: 8px 0 12px;
+    }
+    .tabbar .tab { text-align: center; color: var(--text-muted); font-size: 10px; font-weight: 700; }
+    .tabbar .tab i { font-size: 22px; display: block; margin-bottom: 2px; }
+    .tabbar .tab.active { color: var(--primary); }
+    .tabbar .fab {
+      position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+      width: 52px; height: 52px; border-radius: 50%;
+      background: var(--primary); display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 26px; box-shadow: 0 4px 12px rgba(239,120,34,0.4);
+    }
+
+    /* ==== New Report ==== */
+    .topbar {
+      display: flex; justify-content: space-between; margin-bottom: 14px;
+      color: var(--primary); font-size: 22px;
+    }
+    .title-lg { font-size: 24px; font-weight: 900; }
+    .subtitle { font-size: 12px; color: var(--text-muted); margin: 4px 0 18px; }
+    .form-label { font-size: 12px; font-weight: 800; margin-bottom: 6px; display: block; }
+    .form-label .req { color: var(--danger); }
+    .form-label .info { color: var(--text-muted); font-weight: 400; }
+    .photo-box {
+      background: var(--bg-muted); border: 1px solid var(--border);
+      border-radius: 10px; height: 140px; margin-bottom: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--text-muted); gap: 4px;
+    }
+    .photo-box i { font-size: 44px; }
+    .change-photo { color: var(--primary); font-size: 12px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 4px; }
+    .location-box, .textarea {
+      background: var(--bg-muted); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .textarea { min-height: 80px; color: var(--text-muted); }
+    .btn-primary {
+      background: var(--primary); color: white; border: 0;
+      width: 100%; padding: 14px; border-radius: 10px;
+      font-size: 14px; font-weight: 800; margin-top: 8px;
+    }
+
+    /* ==== Success ==== */
+    .success-root {
+      height: 100%; background: rgba(0,0,0,0.55);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .success-card {
+      background: white; padding: 24px; border-radius: 14px;
+      width: 100%; max-width: 260px;
+      display: flex; flex-direction: column; align-items: center;
+      position: relative;
+    }
+    .success-close {
+      position: absolute; top: 10px; right: 10px;
+      color: var(--primary); font-size: 20px;
+    }
+    .success-badge {
+      width: 84px; height: 84px; border-radius: 50%;
+      background: var(--secondary); color: white; font-size: 44px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 12px;
+      clip-path: polygon(
+        50% 0, 62% 8%, 76% 4%, 82% 18%, 96% 24%, 92% 38%, 100% 50%, 92% 62%, 96% 76%, 82% 82%, 76% 96%, 62% 92%, 50% 100%, 38% 92%, 24% 96%, 18% 82%, 4% 76%, 8% 62%, 0 50%, 8% 38%, 4% 24%, 18% 18%, 24% 4%, 38% 8%
+      );
+    }
+    .success-text { font-size: 18px; font-weight: 800; text-align: center; }
+
+    /* ==== Supervisor dashboard ==== */
+    .super-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; border-bottom: 1px solid var(--border); background: white;
+    }
+    .super-topbar .logo { font-size: 26px; font-weight: 900; letter-spacing: 1px; }
+    .super-topbar .logo .o { color: var(--primary); }
+    .super-topbar .logo .g { color: var(--secondary); }
+    .super-topbar .right { display: flex; align-items: center; gap: 16px; }
+    .super-topbar .right .u { text-align: right; }
+    .super-topbar .right .u .h { font-size: 13px; }
+    .super-topbar .right .u .h b { font-weight: 800; }
+    .super-topbar .right .u .role { font-size: 10px; color: var(--text-muted); font-weight: 700; }
+    .super-topbar .right .icons { display: flex; align-items: center; gap: 14px; color: var(--text-2); font-size: 22px; }
+    .super-topbar .bell-wrap { position: relative; }
+    .super-topbar .bell-wrap .badge {
+      position: absolute; top: -8px; right: -12px;
+      background: var(--accent); color: var(--text);
+      font-size: 10px; font-weight: 800;
+      padding: 1px 6px; border-radius: 10px;
+    }
+
+    .super-content { padding: 16px 24px; }
+    .super-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .res-block {
+      flex: 1; min-width: 340px;
+      background: white; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 16px 16px 20px; position: relative;
+    }
+    .res-block::before {
+      content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+      background: var(--primary); border-radius: 2px;
+    }
+    .res-city { color: var(--primary); font-size: 11px; font-weight: 800; }
+    .res-title { font-size: 20px; font-weight: 900; margin-top: 2px; }
+    .res-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+    .progress { height: 6px; background: var(--bg-muted); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+    .progress > div { height: 100%; background: var(--primary); width: 62%; }
+    .res-dates { display: flex; gap: 24px; }
+    .res-dates .l { font-size: 10px; color: var(--text-muted); font-weight: 700; }
+    .res-dates .v { font-size: 12px; font-weight: 800; }
+    .res-dates .v.o { color: var(--primary); }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      flex: 1; min-width: 400px;
+    }
+    .stat-card {
+      background: var(--bg-muted); padding: 14px; border-radius: 12px;
+      min-height: 90px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .stat-card.primary { background: var(--primary-light); }
+    .stat-card.success { background: var(--secondary-light); }
+    .stat-card .icon { color: var(--text-2); font-size: 22px; }
+    .stat-card.primary .icon { color: var(--primary); }
+    .stat-card.success .icon { color: var(--secondary); }
+    .stat-card .l { font-size: 10px; color: var(--text-2); font-weight: 700; }
+    .stat-card .v { font-size: 24px; font-weight: 900; }
+    .stat-card.primary .v { color: var(--primary); }
+    .stat-card.success .v { color: var(--secondary); }
+
+    .super-2col { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+    @media (max-width: 900px) { .super-2col { grid-template-columns: 1fr; } }
+    .map {
+      height: 380px; border-radius: 12px;
+      background: #F0EFE9; border: 1px solid var(--border);
+      position: relative; overflow: hidden;
+    }
+    .map .road { position: absolute; background: #E2E1DA; }
+    .hot {
+      position: absolute; border-radius: 50%; opacity: 0.95;
+      display: flex; align-items: center; justify-content: center;
+      transform: translate(-50%, -50%);
+    }
+    .hot .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .scale-tag {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(255,255,255,0.95); padding: 4px 8px; border-radius: 6px;
+      font-size: 10px; font-weight: 700; color: var(--text-muted);
+    }
+
+    .zones-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .zone-card {
+      background: white; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; align-items: center; gap: 10px;
+    }
+    .zone-card .plus {
+      width: 26px; height: 26px; background: var(--primary); color: white;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .zone-card .name { flex: 1; font-size: 12px; font-weight: 700; }
+    .zone-card .stats { display: flex; gap: 8px; }
+    .zone-card .stat { text-align: center; min-width: 34px; }
+    .zone-card .stat .v { font-size: 14px; font-weight: 900; }
+    .zone-card .stat .l { font-size: 8px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+
+    .mission-card {
+      background: white; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .mission-card .row { display: flex; justify-content: space-between; align-items: flex-start; }
+    .mission-card .meta { font-size: 10px; color: var(--text-muted); font-weight: 700; }
+    .mission-card .code { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .mission-card .code i { color: var(--primary); font-size: 14px; }
+    .mission-card .sub { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+    .mission-card .sub b { color: var(--text); font-weight: 800; }
+    .mission-card .bar { height: 2px; background: var(--primary); width: 40px; border-radius: 2px; margin: 8px 0; }
+    .mission-card .foot { display: flex; justify-content: space-between; align-items: center; }
+    .mission-card .time { color: var(--text-muted); font-size: 11px; font-weight: 700; }
+    .mission-card .status-o { color: var(--primary); font-weight: 800; }
+    .mission-card .status-w { color: var(--accent-dark); font-weight: 800; }
+
+    .dots { display: flex; align-items: center; gap: 2px; }
+    .dots .d {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 800;
+      border: 1.5px solid var(--border); background: var(--bg-muted); color: var(--text-2);
+    }
+    .dots .d.active { background: var(--info); border-color: var(--info); color: white; }
+    .dots .d.done { background: var(--info); border-color: var(--info); color: white; opacity: 0.5; }
+    .dots .line { width: 8px; height: 2px; background: var(--border); }
+
+    footer {
+      max-width: 1400px; margin: 40px auto 0; padding-top: 20px;
+      border-top: 1px solid var(--border); text-align: center;
+      color: var(--text-muted); font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="top">
+  <h1><span class="o">SYNAP</span><span class="g">SE</span></h1>
+  <p>Système YNnovant d'Analyse et de Prévention pour la Salubrité Environnementale — <em>rendu statique des écrans</em>.</p>
+  <nav class="nav">
+    <a href="#splash">Splash</a>
+    <a href="#mobile">Mobile — Citoyen</a>
+    <a href="#report">Nouveau signalement</a>
+    <a href="#success">Confirmation</a>
+    <a href="#supervisor">Superviseur — Dashboard</a>
+  </nav>
+</header>
+
+<!-- ===== Splash + Home + Report + Success ===== -->
+<section id="mobile" class="row">
+
+  <!-- Splash -->
+  <div id="splash" class="screen-wrap">
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="icons"><span class="signal"></span><span class="wifi"></span><span class="battery"></span></span></div>
+      <div class="phone-body">
+        <div class="splash">
+          <div class="spinner"></div>
+          <div class="logo"><span class="o">SYNAP</span><span class="g">SE</span></div>
+          <div class="tagline">Système YNnovant d'Analyse et de Prévention pour la Salubrité Environnementale.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Splash</div>
+  </div>
+
+  <!-- Citizen home -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="icons"><span class="signal"></span><span class="wifi"></span><span class="battery"></span></span></div>
+      <div class="phone-body">
+        <div class="content">
+          <div class="header-row">
+            <div class="avatar"><i class="icon ion-md-person"></i></div>
+            <div class="hello-block"><div class="hello">Bon retour,</div><div class="name">ABENA Jules P.</div></div>
+            <div class="header-icons">
+              <i class="icon ion-md-search"></i>
+              <span class="bell-wrap"><i class="icon ion-md-mail"></i></span>
+              <i class="icon ion-md-locate"></i>
+            </div>
+          </div>
+          <div class="section-title">Activités</div>
+          <div class="activity-row">
+            <div class="action-card">
+              <div class="plus">+</div>
+              <div class="label">Nouveau<br/>Signalement</div>
+            </div>
+            <div class="stat-box"><div class="l">Nombre de<br/>Signalements</div><div class="v">23</div></div>
+            <div class="stat-box"><div class="l">Dernier<br/>signalement</div><div class="d">14 / 02 / 2025</div><div class="d">à 13 : 46</div></div>
+          </div>
+          <div class="section-title">Sensibilisations</div>
+          <div class="tip-card eco"><div class="t">Campagne de sensibilisation<br/>ECO RESPONSABLE du 17 au ...</div></div>
+          <div class="tip-card tri"><div class="t">Astuces<br/>COMMENT TRIER SES DÉCHETS ...</div></div>
+          <div class="tip-card reduce"><div class="t">Réduire ses déchets : astuces simples</div></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab active"><i class="icon ion-md-home"></i>Home</div>
+          <div class="tab"><i class="icon ion-md-warning"></i>Alertes</div>
+          <div class="fab">+</div>
+          <div class="tab"><i class="icon ion-md-bulb"></i>Astuces</div>
+          <div class="tab"><i class="icon ion-md-settings"></i>Profil</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Citoyen — Accueil</div>
+  </div>
+
+  <!-- New report -->
+  <div id="report" class="screen-wrap">
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="icons"><span class="signal"></span><span class="wifi"></span><span class="battery"></span></span></div>
+      <div class="phone-body">
+        <div class="content">
+          <div class="topbar"><i class="icon ion-md-arrow-back"></i><i class="icon ion-md-close"></i></div>
+          <div class="title-lg">Nouveau signalement</div>
+          <div class="subtitle">Veuillez entrer les informations du dépôt</div>
+          <label class="form-label">Photo du signalement<span class="req">*</span></label>
+          <div class="photo-box"><i class="icon ion-md-image"></i><span>Photo capturée</span></div>
+          <div class="change-photo"><i class="icon ion-md-camera"></i>Changer de photo</div>
+          <label class="form-label">Lieu du signalement <span class="info">(automatique)</span> :<span class="req">*</span></label>
+          <div class="location-box">Bonamoussadi — rue 12943 …</div>
+          <label class="form-label">Commentaire :</label>
+          <div class="textarea">Laisser un commentaire</div>
+          <button class="btn-primary">Signaler</button>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Nouveau signalement</div>
+  </div>
+
+  <!-- Success -->
+  <div id="success" class="screen-wrap">
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span class="icons"><span class="signal"></span><span class="wifi"></span><span class="battery"></span></span></div>
+      <div class="phone-body">
+        <div class="success-root">
+          <div class="success-card">
+            <div class="success-close"><i class="icon ion-md-close"></i></div>
+            <div class="success-badge"><i class="icon ion-md-checkmark"></i></div>
+            <div class="success-text">Signalement<br/>effectué</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Confirmation</div>
+  </div>
+
+</section>
+
+<!-- ===== Supervisor dashboard ===== -->
+<section id="supervisor" class="row">
+  <div class="screen-wrap" style="width: 100%;">
+    <div class="desktop">
+      <div class="desktop-chrome">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="url">synapse.douala.cm/dashboard</span>
+      </div>
+      <div class="super-topbar">
+        <div class="logo"><span class="o">SYNAP</span><span class="g">SE</span></div>
+        <div class="right">
+          <div class="u"><div class="h">Hello, <b>Richard EBODE</b></div><div class="role">SUPERVISEUR</div></div>
+          <div class="avatar"><i class="icon ion-md-person"></i></div>
+          <div class="icons">
+            <span class="bell-wrap"><i class="icon ion-md-notifications"></i><span class="badge">08</span></span>
+            <i class="icon ion-md-settings"></i>
+          </div>
+        </div>
+      </div>
+      <div class="super-content">
+        <div class="super-row">
+          <div class="res-block">
+            <div class="res-city">Ville de Douala</div>
+            <div class="res-title">Pourcentage de ram.</div>
+            <div class="res-sub">Ramassage planifiées et en cours</div>
+            <div class="progress"><div></div></div>
+            <div class="res-dates">
+              <div><div class="l">Dern Alerte</div><div class="v">5 fév. 2024</div></div>
+              <div><div class="l">Last update</div><div class="v">5 avr. 2024</div></div>
+              <div><div class="l">Statut</div><div class="v o">En cours</div></div>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card primary"><i class="icon ion-md-trash"></i><div><div class="l">Nombre de bacs</div><div class="v">428</div></div></div>
+            <div class="stat-card"><i class="icon ion-md-warning"></i><div><div class="l">Alertes moyennes</div><div class="v">234</div></div></div>
+            <div class="stat-card"><i class="icon ion-md-hammer"></i><div><div class="l">Capteurs HS</div><div class="v">08</div></div></div>
+            <div class="stat-card success"><i class="icon ion-md-people"></i><div><div class="l">Missions</div><div class="v">321</div></div></div>
+          </div>
+        </div>
+
+        <div class="super-2col">
+          <div>
+            <div class="section-title green">Map de la ville</div>
+            <div class="muted" style="margin-bottom: 10px;">Total des alertes : 5217</div>
+            <div class="map" id="map">
+              <div class="road" style="top:30%; left:0; right:0; height:2px;"></div>
+              <div class="road" style="top:55%; left:0; right:0; height:2px;"></div>
+              <div class="road" style="top:75%; left:0; right:0; height:2px;"></div>
+              <div class="road" style="left:25%; top:0; bottom:0; width:2px;"></div>
+              <div class="road" style="left:55%; top:0; bottom:0; width:2px;"></div>
+              <div class="road" style="left:80%; top:0; bottom:0; width:2px;"></div>
+              <div class="scale-tag">Carte de Douala — vue schématique</div>
+            </div>
+
+            <div class="section-title green" style="margin-top: 20px;">Zones de concentration</div>
+            <div class="zones-grid" id="zones"></div>
+          </div>
+
+          <div>
+            <div class="section-title green">Mission en cours</div>
+            <div class="muted" style="margin-bottom: 10px;">Programmation en cours</div>
+
+            <div class="mission-card">
+              <div class="row">
+                <div><div class="meta">ID : 14356</div><div class="code">R- Bonapriso (05) <i class="icon ion-md-open"></i></div></div>
+                <div class="dots"><div class="d active">1</div><div class="line"></div><div class="d">2</div><div class="line"></div><div class="d">3</div><div class="line"></div><div class="d">4</div><div class="line"></div><div class="d">5</div></div>
+              </div>
+              <div class="sub">Chef d'équipe : <b>M. Narcisse OMBGA</b></div>
+              <div class="bar"></div>
+              <div class="foot"><div class="sub">Statut : <span class="status-o">En cours</span></div><div class="time"><i class="icon ion-md-time"></i> 00 : 14 : 00</div></div>
+            </div>
+
+            <div class="mission-card">
+              <div class="row">
+                <div><div class="meta">ID : 14357</div><div class="code">R- Ndogpassi (04) <i class="icon ion-md-open"></i></div></div>
+                <div class="dots"><div class="d done">1</div><div class="line"></div><div class="d active">2</div><div class="line"></div><div class="d">3</div><div class="line"></div><div class="d">4</div><div class="line"></div><div class="d">5</div></div>
+              </div>
+              <div class="sub">Chef d'équipe : <b>M. Narcisse OMBGA</b></div>
+              <div class="bar"></div>
+              <div class="foot"><div class="sub">Statut : <span class="status-o">En cours</span></div><div class="time"><i class="icon ion-md-time"></i> 01 : 35 : 12</div></div>
+            </div>
+
+            <div class="section-title green" style="margin-top: 16px;">Mission en attente</div>
+            <div class="muted" style="margin-bottom: 10px;">Programmation prévue</div>
+
+            <div class="mission-card">
+              <div class="row">
+                <div><div class="meta">ID : 14360</div><div class="code">R- Yassa (07) <i class="icon ion-md-open"></i></div></div>
+                <div class="dots"><div class="d active">1</div><div class="line"></div><div class="d">2</div><div class="line"></div><div class="d">3</div><div class="line"></div><div class="d">4</div><div class="line"></div><div class="d">5</div></div>
+              </div>
+              <div class="sub">Chef d'équipe : <b>M. Narcisse OMBGA</b></div>
+              <div class="bar"></div>
+              <div class="foot"><div class="sub">Statut : <span class="status-w">En attente</span></div><div class="time">--:--:--</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Superviseur — Tableau de bord (Web)</div>
+  </div>
+</section>
+
+<footer>
+  Rendu statique généré à partir du design system Synapse. Pour l'application interactive complète, lancer <code>npm install && npx expo start --web</code>.
+</footer>
+
+<script>
+  // ==== Hotspots dynamiques sur la carte ====
+  const ZONES = [
+    { name: 'Bonamoussadi (02)', bacs: 9, alerts: 91,  x: 0.18, y: 0.32 },
+    { name: 'Bonamoussadi (04)', bacs: 3, alerts: 231, x: 0.25, y: 0.46 },
+    { name: 'Makepe (02)',       bacs: 5, alerts: 36,  x: 0.38, y: 0.28 },
+    { name: 'Makepe (04)',       bacs: 5, alerts: 32,  x: 0.42, y: 0.42 },
+    { name: 'Ndogbon (02)',      bacs: 4, alerts: 58,  x: 0.55, y: 0.38 },
+    { name: 'Bali (03)',         bacs: 4, alerts: 58,  x: 0.62, y: 0.54 },
+    { name: 'Bonapriso (05)',    bacs: 6, alerts: 14,  x: 0.72, y: 0.62 },
+    { name: 'Bonaberi (02)',     bacs: 7, alerts: 41,  x: 0.10, y: 0.68 },
+    { name: 'Ndogpassi (04)',    bacs: 6, alerts: 135, x: 0.68, y: 0.30 },
+    { name: 'Yassa (07)',        bacs: 3, alerts: 425, x: 0.82, y: 0.74 },
+  ];
+  const severity = n =>
+    n >= 50 ? '#D32F2F' :
+    n >= 20 ? '#EF7822' :
+    n >= 8  ? '#F5C518' : '#2E7D32';
+  const map = document.getElementById('map');
+  ZONES.forEach(z => {
+    const size = Math.min(90, 30 + Math.round(z.alerts / 6));
+    const color = severity(z.alerts);
+    const h = document.createElement('div');
+    h.className = 'hot';
+    h.style.width = h.style.height = size + 'px';
+    h.style.background = color + '55';
+    h.style.border = '1.5px solid ' + color;
+    h.style.left = (z.x * 100) + '%';
+    h.style.top  = (z.y * 100) + '%';
+    h.title = z.name + ' — ' + z.alerts + ' alertes';
+    h.innerHTML = '<div class="dot" style="background:' + color + '"></div>';
+    map.appendChild(h);
+  });
+  // Zones grid
+  const grid = document.getElementById('zones');
+  ZONES.forEach(z => {
+    const el = document.createElement('div');
+    el.className = 'zone-card';
+    el.innerHTML =
+      '<div class="plus">+</div>' +
+      '<div class="name">' + z.name + '</div>' +
+      '<div class="stats">' +
+        '<div class="stat"><div class="v">' + z.bacs + '</div><div class="l">Bacs</div></div>' +
+        '<div class="stat"><div class="v" style="color:' + severity(z.alerts) + '">' + z.alerts + '</div><div class="l">Alertes</div></div>' +
+      '</div>';
+    grid.appendChild(el);
+  });
+</script>
+
+</body>
+</html>
